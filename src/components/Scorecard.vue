@@ -927,7 +927,7 @@ onMounted(() => {
     <div v-else-if="stage === 'report' && compareReport && compareReport.diff" class="sc-report sc-report-compare">
       <div class="sc-card">
         <div class="sc-card-head">
-          <div class="sc-brand"><Icon name="brand" :size="16" /> {{ BRAND_MARK }}</div>
+          <div class="sc-brand"><Icon name="brand" :size="26" /> {{ BRAND_MARK }}</div>
           <button class="btn ghost" @click="exitCompare">← 退出对比</button>
         </div>
 
@@ -1028,7 +1028,7 @@ onMounted(() => {
       <!-- 报告卡片 -->
       <div ref="cardRef" class="sc-card">
         <div class="sc-card-head">
-          <div class="sc-brand"><Icon name="brand" :size="16" /> {{ BRAND_MARK }}</div>
+          <div class="sc-brand"><Icon name="brand" :size="26" /> {{ BRAND_MARK }}</div>
           <div class="muted" v-if="cached">缓存结果</div>
         </div>
 
