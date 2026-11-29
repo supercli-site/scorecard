@@ -38,6 +38,9 @@ const HAS_DIST = existsSync(join(DIST_DIR, 'index.html'))
 // 散落成字面量的话，改名要改十几处，漏一处就出现两个品牌名并存。
 const BRAND = process.env.SCORECARD_BRAND || 'SCORECARD'
 const SITE_URL = process.env.SCORECARD_SITE_URL || 'scorecard.supercli.site'
+// 站内署名与分享图共用确认稿，SVG 内的填色与背景无关。
+const scorecardLogo = readFileSync(join(ROOT, 'src/assets/scorecard-logo.svg'), 'utf8')
+const shareLogo = scorecardLogo.replace('<svg ', '<svg x="47" y="31" width="80" height="80" ')
 
 // 只读 token（public_repo 足够）。服务端自用，绝不下发给前端。
 const GITHUB_TOKEN = process.env.SCORECARD_GITHUB_TOKEN || ''
@@ -723,7 +726,8 @@ app.get('/og/scorecard/:owner/:repo', async (c) => {
 
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif">
     <!-- brand -->
-    <text x="60" y="78" font-size="22" font-weight="700" letter-spacing="3" fill="#7c94ad">⬢ ${escapeXml(BRAND)}</text>
+    ${shareLogo}
+    <text x="128" y="78" font-size="22" font-weight="700" letter-spacing="3" fill="#7c94ad">${escapeXml(BRAND)}</text>
 
     <!-- repo -->
     <text x="60" y="180" font-size="28" font-weight="600" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, monospace">${escapeXml(owner)}/${escapeXml(repo)}</text>
@@ -1102,9 +1106,14 @@ app.get('/api/skill', async (c) => {
 })
 
 // ---------- static + SPA fallback（注册在最后，让 /api/* 优先） ----------
+for (const path of ['/logo.svg', '/logo-dark.svg', '/favicon.svg']) {
+  app.get(path, (c) => c.body(scorecardLogo, 200, {
+    'Content-Type': 'image/svg+xml; charset=utf-8',
+    'Cache-Control': 'public, max-age=3600',
+  }))
+}
 if (HAS_DIST) {
   app.use('/assets/*', serveStatic({ root: DIST_DIR, onFound: staticModified('public, max-age=31536000, immutable') }))
-  app.use('/favicon.svg', serveStatic({ root: DIST_DIR, onFound: staticModified('public, max-age=3600') }))
   // 自己的 robots.txt —— 放行所有爬虫（含 AI 爬虫）。必须在通配 catch-all
   // 之前注册，否则 SPA fallback 会拿 index.html 顶替。
   app.use('/robots.txt', serveStatic({ root: DIST_DIR, onFound: staticModified('public, max-age=3600') }))

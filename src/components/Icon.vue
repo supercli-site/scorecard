@@ -1,4 +1,6 @@
 <script setup>
+import scorecardLogoUrl from '../assets/scorecard-logo.svg?no-inline'
+
 defineProps({
   name: { type: String, required: true },
   size: { type: [Number, String], default: 14 }
@@ -6,7 +8,16 @@ defineProps({
 </script>
 
 <template>
+  <img
+    v-if="name === 'brand'"
+    :src="scorecardLogoUrl"
+    :width="size"
+    :height="size"
+    alt=""
+    class="brand-icon"
+  />
   <svg
+    v-else
     :width="size"
     :height="size"
     viewBox="0 0 16 16"
@@ -14,12 +25,7 @@ defineProps({
     aria-hidden="true"
     class="brand-icon"
   >
-    <g v-if="name === 'brand'">
-      <path d="m8 2 3.2 2 1.3 3.5-3 3-4.5-.8-1.8-3.7 1.8-2.8Z" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-      <path d="m6.3 7.8 1.2 1.2 2.4-2.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-
-    <g v-else-if="name === 'fire'">
+    <g v-if="name === 'fire'">
       <path d="M8 1.5c-.5 2 0 3.2-1.4 4.4-1.2 1-1.8 2.2-1.8 3.4 0 2.5 2.2 4.7 5 4.7s5-2.1 5-4.7c0-1.5-.8-2.7-2-3.4-.5-.3-.7-.8-.7-1.4 0-.7-.3-1.4-.9-2-.3 1-.9 1.6-1.7 1.6-.5 0-.9-.3-1-.8-.1-.6-.3-1.2-.5-1.8z"/>
     </g>
 
