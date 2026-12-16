@@ -19,9 +19,9 @@ OpenSSF 那个管**供应链安全** —— 依赖有没有钉版本、token 权
 发布工程规不规范，面向「我这个仓拿出手吗、能不能交给别人用」。
 两个方向侧重点不同，部分检查（如 CI、许可）有交集，互不替代。
 
-五套引擎（GitHub 仓库 9 维 / npm 7 维 / 网页 9 维 / GitHub 首页 7 维 / GEO 4 维）
+六套引擎（GitHub 仓库 9 维 / npm 7 维 / 网页 9 维 / GitHub 首页 7 维 / GEO 4 维 / 商业化 App 本地 4 维）
 **判据互不通用** —— 把 npm 包的「周下载」塞进 GitHub 仓的「star 增速」位会系统性误判，
-拿仓库的九维去评一个人的门面同样会失真。
+拿仓库的九维去评一个人的门面、或用开源 star/LICENSE 去评闭源商业化客户端同样会失真。
 
 **五个入口，对应五种「我该拿它干嘛」**：
 
@@ -58,8 +58,9 @@ star 数只告诉你结果，不告诉你原因。Scorecard 按目标类型拆�
 | 任意网页 | `server/audit-page.js` | 9 | 含 **AI 识别**（llms.txt / schema.org）、**爬虫根目录**（robots / sitemap / .well-known / favicon）、**WebMCP 友好性**（mcp.json / ai-plugin / openapi）等 |
 | GitHub 个人首页 | `server/audit-profile.js` | 7 | 把 `github.com/<user>` 当简历测：身份门面 / 首页自述 / **可视化**（stats 卡 / streak / 技能图标 / 贪吃蛇）/ 活跃度 / 作品集 / 影响力 / 链接触达 |
 | 品牌 | `server/audit-geo.js` | 4 | AI 答案里的提及率 / 引用率 / 竞品份额 / 评价倾向（见下节） |
+| 商业化 / 闭源 App（本地） | `server/audit-app.js` | 4 | 源码不出本机：`scorecard app <dir>` / `--batch`，按 **功能 / 性能 / UI / GEO** 四维质检（测试、CI、出厂四件套、实测 gzip 包体、浏览器视觉门禁、双主题、llms.txt/SEO/robots/sitemap） |
 
-五套维度**互不通用**——把 npm 包的"周下载"塞进 GitHub 仓的"star 增速"位会系统性误判，
+六套维度**互不通用**——把 npm 包的"周下载"塞进 GitHub 仓的"star 增速"位会系统性误判，
 所以引擎、判据、报告模板各自独立。
 
 输出不是一个分数了事，而是一份**可执行清单**——每条都带证据和「改完预计 +X 分」，

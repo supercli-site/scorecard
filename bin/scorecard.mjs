@@ -74,6 +74,8 @@ scorecard — 开源项目质检（GitHub / npm / 网页 / GitHub 首页 / GEO �
   scorecard <user> --type profile [选项]     # GitHub 个人首页质检（github.com/<user> 当简历测）
                                              # @user / github.com/<user> 形态可省 --type
   scorecard geo --brand <名> --q <问题> ...  # GEO：品牌在 AI 答案里的可见度
+  scorecard app <本地目录> [选项]            # 商业化闭源/本地 App 四维质检（功能/性能/UI/GEO，零上传）
+  scorecard app <父目录> --batch [选项]      # 批量横向质检多个 App 并按短板排序
   scorecard geo-track <子命令> ...           # 本地 GEO 检索基线：固定查询、基线、窗口复测（见 geo-track --help）
   scorecard geo-dashboard [serve|export]     # 本地 GEO 看板：只读查看 track / 基线 / 整改 / 快照，仅本机
 
@@ -162,6 +164,56 @@ async function printGeoBrands(api) {
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   const target = args._[0]
+  // 本地商业化闭源 / 客户端 App 四维质检（功能 / 性能 / UI / GEO，纯本地只读，零源码上传）
+  if (target === 'app') {
+    const { auditLocalApp, auditLocalAppsBatch, formatAppReportMarkdown } = await import('../server/audit-app.js')
+    const appDir = args._[1] || '.'
+    const live = Boolean(args.live)
+    const url = typeof args.url === 'string' ? args.url : null
+    if (args.batch) {
+      const exclude = typeof args.exclude === 'string'
+        ? args.exclude.split(',').map((s) => s.trim()).filter(Boolean)
+        : []
+      const reports = await auditLocalAppsBatch(appDir, { exclude, live })
+      if (args.json) { console.log(JSON.stringify({ count: reports.length, reports }, null, 2)); return }
+      if (args.md) {
+        console.log('| App | 技术栈 | 总分 | 功能 | 性能 | UI | GEO | 首要短板 |')
+        console.log('|---|---|---:|---:|---:|---:|---:|---|')
+        for (const r of reports) {
+          const dm = Object.fromEntries(r.dims.map((d) => [d.key, d.score == null ? '—' : d.score]))
+          const topGap = r.dims.flatMap((d) => d.gaps.map((g) => `[${d.name}] ${g}`))[0] || '—'
+          console.log(`| ${r.project} | ${r.stack.join('/')} | ${r.score ?? '—'} | ${dm.func} | ${dm.perf} | ${dm.ui} | ${dm.geo} | ${topGap} |`)
+        }
+        return
+      }
+      console.log(`\n  商业化 App 批量四维质检（共 ${reports.length} 个 · 按低分优先排序）\n`)
+      for (const r of reports) {
+        const dm = Object.fromEntries(r.dims.map((d) => [d.key, d.score == null ? '——' : String(d.score).padStart(4)]))
+        console.log(`  ${r.project.padEnd(18)} 总=${String(r.score ?? '——').padStart(4)}  功能=${dm.func}  性能=${dm.perf}  UI=${dm.ui}  GEO=${dm.geo}  [${r.stack.join('/')}]`)
+        const topGap = r.dims.flatMap((d) => d.gaps.map((g) => `[${d.name}] ${g}`))[0]
+        if (topGap) console.log(`    ↳ ${topGap}`)
+      }
+      console.log('')
+      return
+    }
+    const report = await auditLocalApp(appDir, { url, live })
+    if (args.json) { console.log(JSON.stringify(report, null, 2)); return }
+    if (args.md) { console.log(formatAppReportMarkdown(report)); return }
+    console.log(`\n  ${report.project}   ${report.score != null ? Number(report.score).toFixed(1) : '——'} 分 · ${report.band}  [App 四维 · ${report.stack.join('/')}]\n`)
+    for (const d of report.dims) {
+      if (d.score == null) { console.log(`  ${String(d.name).padEnd(6, '　')}   ——   （无法核实）`); continue }
+      console.log(`  ${String(d.name).padEnd(6, '　')} ${String(d.score).padStart(4)}  ${bar(d.score)}`)
+      for (const x of (d.gaps || []).slice(0, 3)) console.log(`             ↳ ${x}`)
+    }
+    if (args.min !== undefined) {
+      const min = Number(args.min)
+      if (Number.isNaN(min)) { console.error('\n❌ --min 需要一个数字'); process.exit(1) }
+      if (report.score == null || report.score < min) { console.error(`\n❌ ${report.score ?? '无法核实'} < 闸门 ${min} 分`); process.exit(1) }
+      console.log(`\n✅ ${report.score} 分 ≥ 闸门 ${min} 分`)
+    }
+    console.log('')
+    return
+  }
   // 本地 GEO 检索基线：不走 Scorecard 线上 API；快照与报告存本机，采集时查询会发给配置的检索服务
   if (target === 'geo-track') {
     const { runGeoTrack } = await import('./geo-track.mjs')
