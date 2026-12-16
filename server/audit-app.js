@@ -214,12 +214,14 @@ function measureBuiltBundles(root) {
   return { count: assets.length, totalRaw, totalGz, largest }
 }
 
+const PRIORITY_SOURCE_DIR_RE = /^(src|Sources|frontend|web|ui|desktop|app|server|backend|rust|cli)\//i
 const NON_SOURCE_DIR_RE = /(^|\/)(content|docs|archive|examples|data|platform-notes|sop|accounts|design)\//i
 
 function scanCorpus(files, matcher, limit = 450) {
-  // 优先扫源码文件，避免大仓的 content/docs markdown 吃掉扫描上限导致漏检真实源码
+  // 优先扫核心源码目录，再扫其余代码文件，最后扫 docs/content，避免大仓杂项吃掉扫描上限
   const ordered = [
-    ...files.filter((f) => !NON_SOURCE_DIR_RE.test(f.rel)),
+    ...files.filter((f) => PRIORITY_SOURCE_DIR_RE.test(f.rel) && !NON_SOURCE_DIR_RE.test(f.rel)),
+    ...files.filter((f) => !PRIORITY_SOURCE_DIR_RE.test(f.rel) && !NON_SOURCE_DIR_RE.test(f.rel)),
     ...files.filter((f) => NON_SOURCE_DIR_RE.test(f.rel)),
   ]
   let scanned = 0
@@ -421,9 +423,11 @@ export async function auditLocalApp(dirPath, { url = null, live = false } = {}) 
     const hasLock = files.some((f) =>
       ['package-lock.json', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb', 'Cargo.lock', 'go.sum', 'uv.lock', 'Package.resolved'].includes(f.name)
     )
-    if (hasLock) {
+    const swiftPkg = files.find((f) => f.name === 'Package.swift')
+    const zeroDepSwift = Boolean(swiftPkg) && stack.every((s) => s === 'Swift') && !/\.package\s*\(/i.test(safeRead(swiftPkg.full, 20_000))
+    if (hasLock || zeroDepSwift) {
       score += 1
-      evidence.push('依赖锁文件完备（构建可复现）')
+      evidence.push(hasLock ? '依赖锁文件完备（构建可复现）' : '纯 SwiftPM 零外部依赖（无需 Package.resolved）')
     } else {
       gaps.push('缺少依赖锁文件（lockfile）')
     }
