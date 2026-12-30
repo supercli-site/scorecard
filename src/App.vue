@@ -142,6 +142,7 @@ window.addEventListener('popstate', () => { route.value = parseRoute() })
         与 <a href="https://github.com/supercli-site/scorecard/tree/main/skills/project-maturity-audit"
            target="_blank" rel="noopener">project-maturity-audit</a> 同源 · 免登录 · 公开目标无需 token
       </span>
+      · <a href="https://webkubor.online/feedback?project=scorecard">反馈</a>
     </footer>
     <UpdatePrompt :visible="hasUpdate" :mode="mode" :changelog-html="'<p>有新版本可用，即将自动刷新。</p>'" @refresh="applyUpdate" />
   </div>
